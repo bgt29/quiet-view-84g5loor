@@ -11,8 +11,10 @@
   <p><a href="../">Перейти к закрытому просмотру</a></p>
   <script>
     const entry = new URL('../', location.href);
-    const object = new URL(location.href).searchParams.get('object');
-    if (object) entry.searchParams.set('object', object);
+    for (const name of ['object','cities']) {
+    const value = new URL(location.href).searchParams.get(name);
+    if (value) entry.searchParams.set(name, value);
+  }
     entry.hash = location.hash;
     location.replace(entry.href);
   </script>
