@@ -2,7 +2,7 @@
 async function openPackage(base, cache, keyText) {
   const raw = Uint8Array.from(atob(keyText.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
   const key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-  const res = await fetch(new URL('preview.bin?build=map1',base),{cache:'no-store',referrerPolicy:'no-referrer'});
+  const res = await fetch(new URL('preview.bin?build=vector1',base),{cache:'no-store',referrerPolicy:'no-referrer'});
   if (!res.ok) throw Error();
   const bytes = new Uint8Array(await res.arrayBuffer());
   const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
