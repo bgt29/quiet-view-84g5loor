@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Закрытый просмотр</title>
+</head>
+<body>
+  <p><a href="../">Перейти к закрытому просмотру</a></p>
+  <script>
+    const entry = new URL('../', location.href);
+    const object = new URL(location.href).searchParams.get('object');
+    if (object) entry.searchParams.set('object', object);
+    entry.hash = location.hash;
+    location.replace(entry.href);
+  </script>
+</body>
+</html>

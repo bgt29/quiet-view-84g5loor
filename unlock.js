@@ -4,6 +4,8 @@ window.addEventListener('hashchange', () => location.reload());
   const status = document.getElementById('status');
   const base = new URL('./', location.href);
   const target = new URL('app/index.html', base);
+  const object = new URL(location.href).searchParams.get('object');
+  if (object) target.searchParams.set('object', object);
   const keyText = location.hash.slice(1);
   const bucket = 'quiet-meter-open-v1:' + base.pathname;
   if (!isSecureContext || !('serviceWorker' in navigator)) {
@@ -11,17 +13,30 @@ window.addEventListener('hashchange', () => location.reload());
     return;
   }
   try {
-    await navigator.serviceWorker.register('./access-sw.js');
-    await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) {
-      await new Promise(resolve => {
-        if (navigator.serviceWorker.controller) return resolve();
-        navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});
+    const cache = await caches.open(bucket);
+    const cached = await cache.match(target.href, {ignoreSearch:true});
+    if (!cached && !/^[\w-]{43}$/.test(keyText)) return;
+    const worker = new URL('access-sw.js', base);
+    const registration = await navigator.serviceWorker.register(worker.href);
+    const hasController = () => navigator.serviceWorker.controller?.scriptURL === worker.href;
+    if (!hasController()) {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          navigator.serviceWorker.removeEventListener('controllerchange', check);
+          reject(new Error('Controller timeout'));
+        }, 20000);
+        function check() {
+          if (!hasController()) return;
+          clearTimeout(timer);
+          navigator.serviceWorker.removeEventListener('controllerchange', check);
+          resolve();
+        }
+        navigator.serviceWorker.addEventListener('controllerchange', check);
+        registration.active?.postMessage('claim');
+        check();
       });
     }
-    const cache = await caches.open(bucket);
-    if (await cache.match(target.href)) { location.replace(target.href); return; }
-    if (!/^[\w-]{43}$/.test(keyText)) return;
+    if (cached) { location.replace(target.href); return; }
     status.textContent = 'Открываем подборку и сохраняем её для просмотра без сети…';
     const raw = Uint8Array.from(atob(keyText.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
     const key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);

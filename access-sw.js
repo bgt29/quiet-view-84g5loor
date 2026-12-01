@@ -1,12 +1,20 @@
 'use strict';
 const base = new URL('./',self.location);
 const bucket = 'quiet-meter-open-v1:' + base.pathname;
-self.addEventListener('install', e=>e.waitUntil((async()=>{const cache=await caches.open(bucket);await cache.addAll(['./','./unlock.js']);await self.skipWaiting();})()));
+self.addEventListener('install', e=>e.waitUntil((async()=>{
+  const cache = await caches.open(bucket);
+  await cache.addAll(['./','./unlock.js'].map(path => new Request(new URL(path,base), {cache:'reload'})));
+  await self.skipWaiting();
+})()));
 self.addEventListener('activate', e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('message', e=>{
+  if(e.data==='claim') e.waitUntil(self.clients.claim());
+});
 self.addEventListener('fetch', e=>{
   const url = new URL(e.request.url);
-  if(e.request.method==='GET' && [base.href,new URL('index.html',base).href,new URL('unlock.js',base).href].includes(url.href)) {
-    e.respondWith((async()=>{const cache=await caches.open(bucket);return await cache.match(url.pathname.endsWith('index.html') ? base.href : url.href) || fetch(e.request);})());
+  if(e.request.method==='GET' && url.origin===base.origin && [base.pathname,base.pathname+'index.html',base.pathname+'unlock.js'].includes(url.pathname)) {
+    const path = url.pathname.endsWith('unlock.js') ? url.pathname : base.pathname;
+    e.respondWith((async()=>{const cache=await caches.open(bucket);return await cache.match(path) || fetch(e.request);})());
     return;
   }
   if(e.request.method!=='GET'||!url.href.startsWith(new URL('app/',base).href)) return;
@@ -14,7 +22,13 @@ self.addEventListener('fetch', e=>{
     const store = await caches.open(bucket);
     const file = url.pathname.endsWith('/') ? new URL('index.html',url) : url;
     const hit = await store.match(file.href,{ignoreSearch:true});
-    if(!hit) return e.request.mode==='navigate' ? Response.redirect(base.href) : new Response(null,{status:404});
+    if(!hit) {
+      if(e.request.mode!=='navigate') return new Response(null,{status:404});
+      const entry = new URL(base);
+      const object = url.searchParams.get('object');
+      if(object) entry.searchParams.set('object',object);
+      return Response.redirect(entry.href);
+    }
     const range = e.request.headers.get('range');
     if(!range) return hit;
     const bytes = await hit.arrayBuffer();
