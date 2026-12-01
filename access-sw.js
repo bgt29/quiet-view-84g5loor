@@ -1,11 +1,11 @@
 'use strict';
-importScripts('./package.js?build=vector1');
+importScripts('./package.js?build=limits1');
 const base = new URL('./',self.location);
-const bucket = 'quiet-meter-open-v3:' + base.pathname;
+const bucket = 'quiet-meter-open-v4:' + base.pathname;
 self.addEventListener('install', e=>e.waitUntil((async()=>{
   const cache = await caches.open(bucket);
   await cache.addAll(['./','./unlock.js','./package.js'].map(path => new Request(new URL(path,base), {cache:'reload'})));
-  for (const version of ['v2','v1']) {
+  for (const version of ['v3','v2','v1']) {
     const previous = 'quiet-meter-open-'+version+':' + base.pathname;
     if (!await caches.has(previous) || await cache.match(new URL('app/index.html',base))) continue;
     const old = await caches.open(previous);

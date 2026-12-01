@@ -9,7 +9,7 @@ window.addEventListener('hashchange', () => location.reload());
     if (value) target.searchParams.set(name, value);
   }
   const keyText = location.hash.slice(1);
-  const bucket = 'quiet-meter-open-v3:' + base.pathname;
+  const bucket = 'quiet-meter-open-v4:' + base.pathname;
   if (!isSecureContext || !('serviceWorker' in navigator)) {
     status.textContent = 'Для просмотра откройте ссылку в Safari или Chrome через HTTPS.';
     return;
